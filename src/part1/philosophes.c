@@ -25,7 +25,7 @@ static void *philosophe(void *arg)
     int second = left_fork < right_fork ? right_fork : left_fork;
 
     for (int i = 0; i < NB_CYCLES; i++) {
-        /* penser : rien a faire */
+        /* penser : skip */
 		printdebugf("Philosophe %d pense..\n", id);
 
 		printdebugf("Philosophe %d essaie de prendre la fourchette %d\n", id, first);
@@ -35,7 +35,7 @@ static void *philosophe(void *arg)
         sem_wait(&fork[second]);
 		printdebugf("Philosophe %d a pris la fourchette %d\n", id, second);
 
-        /* manger : rien a faire */
+        /* manger : skip */
 		printdebugf("Philosophe %d mange avec les fourchettes %d et %d\n", id, first, second);
 
         sem_post(&fork[second]);
