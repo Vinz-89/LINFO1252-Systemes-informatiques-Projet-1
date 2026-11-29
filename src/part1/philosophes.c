@@ -1,5 +1,5 @@
 #ifdef DEBUG
-  #define NB_CYCLES 3
+  #define NB_CYCLES 10
   #define printdebugf(...) printf(__VA_ARGS__)
 #else
   #define NB_CYCLES 1000000
@@ -11,16 +11,29 @@
 #include <pthread.h>
 #include <semaphore.h>
 
-static int N;
+/*
+Tâche 1.1 – Coder le problème des philosophes :
+	- Le nombre de philosophes N est un paramètre obtenu à partir de la ligne de commande ;
+	- Chaque philosophe effectue 1,000,000 cycles penser/manger ;
+	- On n’utilise pas d’attente dans les phases manger et penser (ces actions sont immédiates)
+		pour mettre en avant le coût des opérations de synchronisation.
+
+*/
+
+/*
+Todo: pour s'assurer que tous les thread part en même temps, peut être utiliser une barrier (pthread_barrier_wait)?
+Pas vraiment utile pour l'exo
+*/
+
+static int N; // nombre de philosophes
 static sem_t *fork;   // liste des forks (N forks pour N philosophes)
 
-static void *philosophe(void *arg)
-{
+static void *philosophe(void *arg){
     int id = *(int *)arg;
     int left_fork = id;
     int right_fork = (id + 1) % N;
 
-    /* On commence par la forchette avec l'id la plus petit pour éviter interblocage (deadlock) */
+    /* On commence par la fork avec l'id la plus petit pour éviter interblocage (deadlock) */
     int first = left_fork < right_fork ? left_fork : right_fork;
     int second = left_fork < right_fork ? right_fork : left_fork;
 
@@ -28,6 +41,7 @@ static void *philosophe(void *arg)
         /* penser : skip */
 		printdebugf("Philosophe %d pense..\n", id);
 
+		/* prendre les fourchettes */
 		printdebugf("Philosophe %d essaie de prendre la fourchette %d\n", id, first);
         sem_wait(&fork[first]);
 		printdebugf("Philosophe %d a pris la fourchette %d\n", id, first);
@@ -38,15 +52,16 @@ static void *philosophe(void *arg)
         /* manger : skip */
 		printdebugf("Philosophe %d mange avec les fourchettes %d et %d\n", id, first, second);
 
+		/* Repose les fourchettes */
         sem_post(&fork[second]);
         sem_post(&fork[first]);
-		printdebugf("Philosophe %d a reposé les fourchettes %d et %d\n", id, first, second);
+		printdebugf("Philosophe %d a reposé les fourchettes %d et %d\t[X]\n", id, first, second);
+		// print de l'état de la table pour debug
     }
     return NULL;
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]){
     if (argc != 2) {
         printdebugf("Usage : %s <nombre_de_philosophes>\n", argv[0]);
         return EXIT_FAILURE;
@@ -57,9 +72,9 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    pthread_t *philosophes = malloc(N * sizeof(pthread_t));
+    pthread_t *philosophes = malloc((size_t)N * sizeof(pthread_t));
 	int ids[N];
-    fork = malloc(N * sizeof(sem_t));
+    fork = malloc((size_t)N * sizeof(sem_t));
     if (!philosophes || !fork) {
 		perror("malloc");
         return EXIT_FAILURE;
@@ -68,20 +83,23 @@ int main(int argc, char *argv[])
 	printdebugf("Nombre de philosophes : %d\n", N);
 
 	for (int i = 0; i < N; i++)
-		sem_init(&fork[i], 0, 1);   /* 1 = fork libre */
+		sem_init(&fork[i], 0, 1);   // 1 = Fork libre
 
     for (int i = 0; i < N; i++) {
 		ids[i] = i;
+		printdebugf("[Philosophe %d Creation]\n", ids[i]);
         if (pthread_create(&philosophes[i], NULL, philosophe, &ids[i]) != 0) {
 			printdebugf("Erreur : pthread_create\n");
-            return EXIT_FAILURE;
+            free(philosophes);
+			free(fork);
+			return EXIT_FAILURE;
         }
+		printdebugf("[Philosophe %d Created]\n", ids[i]);
     }
 
-	//attente de la fin de tous les threads
+	/* Clean up*/
     for (int i = 0; i < N; i++)
         pthread_join(philosophes[i], NULL);
-	//destruction des sémaphores
     for (int i = 0; i < N; i++)
         sem_destroy(&fork[i]);
 
