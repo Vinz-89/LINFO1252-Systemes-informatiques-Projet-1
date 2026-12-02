@@ -14,35 +14,44 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+cd "$ROOT_DIR"
 
 BUILD_DIR="$ROOT_DIR/build"
 RESULTS_DIR="$ROOT_DIR/results"
 
 BIN_TAS="$BUILD_DIR/compare_lock"
-OUT_CSV="$RESULTS_DIR/tas_lock.csv"
-
-
-THREADS_LIST=(1 2 4 8 16 32)
-RUNS=5
 
 if [ ! -x "$BIN_TAS" ]; then
     echo "Erreur : binaire introuvable ou non exécutable : $BIN_TAS"
     echo "Lance d'abord 'make' depuis $ROOT_DIR."
     exit 1
 fi
+if [ ! -x /usr/bin/time ]; then
+    echo "Erreur : /usr/bin/time est introuvable." >&2
+    exit 1
+fi
 
-# Setup du CSV
-mkdir -p "$(dirname "$OUT_CSV")"
-echo "lock,threads,run,time_sec" > "$OUT_CSV"
+mkdir -p "$RESULTS_DIR"
 
-for n in "${THREADS_LIST[@]}"; do
-    for r in $(seq 1 "$RUNS"); do
-        time_sec="$("$BIN_TAS" "$n")" # on récupère le temps d'exec
-        echo "tas,$n,$r,$time_sec" >> "$OUT_CSV"
-    done
-done
+THREADS=(1 2 4 8 16 32)
+RUNS=5
 
+run_bench(){
+    local prog="$1"   # $1 = chemin de l'exécutable
+    local csv="$2"    # $2 = nom du fichier CSV de sortie
+    local mode="$3"   # $3 = tas/tatas
 
+	echo "threads,run,time" > "$RESULTS_DIR/$csv"
 
-echo "> Benchmark : TAS (2.2) terminé"
-echo "$OUT_CSV"
+	for n in "${THREADS[@]}"; do
+		for ((r = 1; r <= RUNS; r++)); do
+			printf "%d,%d," "$n" "$r" >> "$RESULTS_DIR/$csv"
+			/usr/bin/time -f "%e" -a -o "$RESULTS_DIR/$csv" "$prog" "$n" "$mode" > /dev/null
+		done
+	done
+	echo "> Terminé : $csv"
+}
+
+run_bench "$BIN_TAS" "lock_tas.csv" "tas"
+run_bench "$BIN_TAS" "lock_tatas.csv" "tatas"
+

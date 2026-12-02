@@ -31,7 +31,7 @@ movl %ebx, %eax		(override %eax=ancienne valeur de var)
 retourne l'ancienne valeur de la variable (var) dans le registre %eax
 Todo: vérifier la différence entre xchgl et xchg
 */
-static inline int xchgl(int newval, volatile int *ptr){
+static inline int tas_xchgl(int newval, volatile int *ptr){
 	int oldval;
 
 	__asm__ __volatile__(
@@ -45,15 +45,12 @@ static inline int xchgl(int newval, volatile int *ptr){
 }
 
 
-
-
-
-static inline void lock(volatile int *verrou)
+static inline void tas_lock(volatile int *verrou)
 {
-	while(xchgl(1, verrou) == 1);   // tant que le verrou est pris (1), on attend..
+	while(tas_xchgl(1, verrou) == 1);   // tant que le verrou est pris (1), on attend..
 }
 
-static inline void unlock(volatile int *verrou)
+static inline void tas_unlock(volatile int *verrou)
 {
 	__asm__ __volatile__("" ::: "memory"); 	// Barrière mémoire du compilateur (GCC) : empêche de déplacer des instructions de la section critique(lock-unlock) après l'unlock()
 											// Permet de garder l'unlock correct même avec optimisation (-O1/-O2) pas que -O0

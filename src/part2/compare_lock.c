@@ -4,13 +4,12 @@
   #define printdebugf(...)
 #endif
 
-
-#define _POSIX_C_SOURCE 199309L
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <time.h>
 #include "tas.h"
+#include "tatas.h"
 
 /*
 Tâche 2.2 – Mesurez la performance du verrou test-and-set :
@@ -22,53 +21,59 @@ Tâche 2.2 – Mesurez la performance du verrou test-and-set :
 	suivants: [1, 2, 4, 8, 16, 32], en respectant les mêmes consignes que pour la tâche 1.4.
 */
 
-#define TOTAL_SC 32768
-#define NB_CYCLES 10000
-
+#define TOTAL_SC 32768 // nombre de section critiques
 
 static volatile int lock_var = 0;
-static int nb_cs_per_thread = 0;
-
+static int sc_per_thread = 0; // nmbr de section critiques par thread
+static int mode = 0; // 0 = tas, 1 = tatas
 
 static void *worker(void *arg) {
     (void)arg;
-    for (int i = 0; i < nb_cs_per_thread; i++) {
-        lock(&lock_var);
-        for (volatile int k = 0; k < NB_CYCLES; k++); // émulation de la durée dans la section critique
-        unlock(&lock_var);
+    for (int i = 0; i < sc_per_thread; i++) {
+		if (mode == 0) {tas_lock(&lock_var);}
+		else {tatas_lock(&lock_var);}
+
+        for (volatile int k = 0; k < 10000; k++); // émulation d'une durée de section critique
+
+		if(mode == 0){tas_unlock(&lock_var);}
+		else{tatas_unlock(&lock_var);}
     }
     return NULL;
 }
 
-static double elapsed_sec(struct timespec start, struct timespec end) {
-    return (double)(end.tv_sec - start.tv_sec) +
-           (double)(end.tv_nsec - start.tv_nsec) * 1e-9;
-}
-
 int main(int argc, char *argv[]) {
-    if (argc != 2) {
-        printdebugf("Usage: %s <nombre_de_philosophes>\n", argv[0]);
+    if (argc != 3) {
+        fprintf(stderr, "Usage: %s <nombre_de_threads> <tas|tatas>\n", argv[0]);
         return EXIT_FAILURE;
     }
     int n = atoi(argv[1]);
     if (n <= 0) {
-        printdebugf("Erreur : <nombre_de_philosophes> doit etre > 0\n");
+        fprintf(stderr, "Erreur : <nombre_de_threads> doit etre > 0\n");
         return EXIT_FAILURE;
     }
 
-    nb_cs_per_thread = TOTAL_SC / n;
+	if (strcmp(argv[2], "tas") == 0) {
+        mode = 0;
+    } else if (strcmp(argv[2], "tatas") == 0) {
+        mode = 1;
+    } else {
+        fprintf(stderr, "Erreur : mode <'%s'> invalide (attendu: tas ou tatas)\n", argv[2]);
+        return EXIT_FAILURE;
+    }
+
+    sc_per_thread = TOTAL_SC / n;
+
+	int ids[n];
     pthread_t *threads = malloc((size_t)n * sizeof(pthread_t));
     if (!threads) {
         perror("malloc");
         return EXIT_FAILURE;
     }
 
-    struct timespec t0, t1;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
-
     for (int i = 0; i < n; i++) {
-        if (pthread_create(&threads[i], NULL, worker, NULL) != 0) {
-            printdebugf("Erreur : pthread_create\n");
+		ids[i] = i;
+        if (pthread_create(&threads[i], NULL, worker, &ids[i]) != 0) {
+            fprintf(stderr, "Erreur : pthread_create\n");
             free(threads);
             return EXIT_FAILURE;
         }
@@ -78,9 +83,6 @@ int main(int argc, char *argv[]) {
         pthread_join(threads[i], NULL);
     }
 
-    clock_gettime(CLOCK_MONOTONIC, &t1);
-    free(threads);
-
-    printf("%.6f\n", elapsed_sec(t0, t1)); // affiche le temps mesuré (utiliser pour le script shell)
+	free(threads);
     return EXIT_SUCCESS;
 }

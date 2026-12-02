@@ -12,7 +12,7 @@
 #include "tas.h"
 
 static int N; // nombre de philosophes
-static int *fork;   // liste des forks (N forks pour N philosophes)
+static volatile int *forks;   // liste des forks (N forks pour N philosophes)
 
 static void *philosophe(void *arg)
 {
@@ -30,18 +30,18 @@ static void *philosophe(void *arg)
 
         /* prendre les fourchettes */
         printdebugf("Philosophe %d essaie de prendre la fourchette %d\n", id, first);
-        lock(&fork[first]);
+        tas_lock(&forks[first]);
         printdebugf("Philosophe %d a pris la fourchette %d\n", id, first);
         printdebugf("Philosophe %d essaie de prendre la fourchette %d\n", id, second);
-        lock(&fork[second]);
+        tas_lock(&forks[second]);
         printdebugf("Philosophe %d a pris la fourchette %d\n", id, second);
 
         /* manger : skip */
         printdebugf("Philosophe %d mange avec les fourchettes %d et %d\n", id, first, second);
 
         /* Repose les fourchettes */
-        unlock(&fork[second]);
-        unlock(&fork[first]);
+        tas_unlock(&forks[second]);
+        tas_unlock(&forks[first]);
         printdebugf("Philosophe %d a reposé les fourchettes %d et %d\t[X]\n", id, first, second);
     }
     return NULL;
@@ -61,8 +61,10 @@ int main(int argc, char *argv[])
 
     pthread_t *philosophes = malloc(N * sizeof(pthread_t));
     int ids[N];
-    fork = malloc(N * sizeof(int));
-    if (!philosophes || !fork) {
+    forks = malloc(N * sizeof(int));
+    if (!philosophes || !forks) {
+		free(philosophes);
+		free(forks);
         perror("malloc");
         return EXIT_FAILURE;
     }
@@ -70,13 +72,15 @@ int main(int argc, char *argv[])
     printdebugf("Nombre de philosophes : %d\n", N);
 
     for (int i = 0; i < N; i++)
-        fork[i] = 0;   // 0 = Fork libre, 1 = Fork verrouillé
+        forks[i] = 0;   // 0 = Fork libre, 1 = Fork verrouillé
 
     for (int i = 0; i < N; i++) {
         ids[i] = i;
         printdebugf("[Philosophe %d Creation]\n", ids[i]);
         if (pthread_create(&philosophes[i], NULL, philosophe, &ids[i]) != 0) {
             fprintf(stderr, "Erreur : pthread_create\n");
+			free(philosophes);
+            free(forks);
             return EXIT_FAILURE;
         }
         printdebugf("[Philosophe %d Created]\n", ids[i]);
@@ -89,6 +93,6 @@ int main(int argc, char *argv[])
     //    sem_destroy(&fork[i]);
 
     free(philosophes);
-    free(fork);
+    free(forks);
     return EXIT_SUCCESS;
 }
