@@ -1,5 +1,4 @@
-# Makefile généré en grande partie par ia pour nous facilité la vie
-
+# Makefile crée en s'aidant d'une IA pour faciliter l'écriture des règles.
 
 CC = gcc
 CFLAGS = -Wall -Wextra -O0 -pthread
@@ -50,10 +49,11 @@ $(BUILD_DIR)/producer_consumer: $(P1_DIR)/producer_consumer.c | $(BUILD_DIR)
 $(BUILD_DIR)/reader_writer: $(P1_DIR)/reader_writer.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(P1_DIR) $< -o $@ $(LDFLAGS)
 
-# --- Partie 2 : TAS & comparatif ---
+# --- Partie 2.2 ---
 $(BUILD_DIR)/compare_lock: $(P2_DIR)/compare_lock.c $(TAS_DIR)/tas.h $(TATAS_DIR)/tatas.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(P2_DIR) -I$(TAS_DIR) -I$(TATAS_DIR) $< -o $@ $(LDFLAGS)
 
+# --- Partie 2.5 : TAS ---
 $(BUILD_DIR)/philosophes_tas: $(TAS_DIR)/philosophes_tas.c $(TAS_DIR)/tas.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(TAS_DIR) $< -o $@ $(LDFLAGS)
 
@@ -63,7 +63,7 @@ $(BUILD_DIR)/producer_consumer_tas: $(TAS_DIR)/producer_consumer_tas.c $(TAS_DIR
 $(BUILD_DIR)/reader_writer_tas: $(TAS_DIR)/reader_writer_tas.c $(TAS_DIR)/tas.h $(TAS_DIR)/sem_tas.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(TAS_DIR) $< -o $@ $(LDFLAGS)
 
-# --- Partie 2 : TATAS ---
+# --- Partie 2.5 : TATAS ---
 $(BUILD_DIR)/philosophes_tatas: $(TATAS_DIR)/philosophes_tatas.c $(TATAS_DIR)/tatas.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(TATAS_DIR) $< -o $@ $(LDFLAGS)
 
@@ -73,16 +73,13 @@ $(BUILD_DIR)/producer_consumer_tatas: $(TATAS_DIR)/producer_consumer_tatas.c $(T
 $(BUILD_DIR)/reader_writer_tatas: $(TATAS_DIR)/reader_writer_tatas.c $(TATAS_DIR)/tatas.h $(TATAS_DIR)/sem_tatas.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(TATAS_DIR) $< -o $@ $(LDFLAGS)
 
-# Lance l'ensemble des expériences et génère les graphiques
-test: all $(RESULTS_DIR) $(PLOTS_DIR)
-	@if [ -x ./experiments.sh ]; then \
-		BUILD_DIR=$(abspath $(BUILD_DIR)) RESULTS_DIR=$(abspath $(RESULTS_DIR)) ./experiments.sh; \
-	else \
-		BUILD_DIR=$(abspath $(BUILD_DIR)) RESULTS_DIR=$(abspath $(RESULTS_DIR)) bash $(P2_DIR)/benchmark_compare_lock.sh; \
-	fi
-	@if [ -f graphes/generate_plot.py ]; then \
-		python3 graphes/generate_plot.py --results-dir $(RESULTS_DIR) --out-dir $(PLOTS_DIR) || python3 graphes/generate_plot.py; \
-	fi
+
+
+plots: $(PLOTS_DIR)
+	python3 graphes/generate_plot.py --results-dir $(RESULTS_DIR) --out-dir $(PLOTS_DIR)
+
+test: all
+	bash ./experiments.sh
 
 clean:
 	rm -rf $(BUILD_DIR) $(RESULTS_DIR)
