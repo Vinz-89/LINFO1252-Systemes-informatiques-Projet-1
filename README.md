@@ -3,6 +3,7 @@
 
 ## Structure du projet
 
+```text
 P1/
 ├── graphes/
 │ └── generate_plot.py
@@ -35,7 +36,7 @@ P1/
 ├── Makefile
 ├── Rapport.pdf
 └── README.md
-
+```
 
 
 ## Compilation
