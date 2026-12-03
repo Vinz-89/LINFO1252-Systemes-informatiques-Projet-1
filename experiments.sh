@@ -43,4 +43,55 @@ if [ -f "graphes/generate_plot.py" ]; then
     python3 "graphes/generate_plot.py" --results-dir "$RESULTS_DIR" --out-dir "$PLOTS_DIR"
 fi
 
-echo "Terminé. Resultats dans $RESULTS_DIR"
+echo "============================================="
+echo "> Terminé. Résultats disponibles dans :"
+echo "$RESULTS_DIR/"
+
+# pour récupérer les résultats lors de l'éxécution sur le server dédié studsrv
+echo "-============================================ lock_tas.csv"
+if [ -f "$RESULTS_DIR/lock_tas.csv" ]; then
+    cat "$RESULTS_DIR/lock_tas.csv"
+fi
+echo "-============================================ lock_tatas.csv"
+if [ -f "$RESULTS_DIR/lock_tatas.csv" ]; then
+    cat "$RESULTS_DIR/lock_tatas.csv"
+fi
+
+echo "-============================================ philosophe.csv"
+if [ -f "$RESULTS_DIR/philosophes.csv" ]; then
+    cat "$RESULTS_DIR/philosophes.csv"
+fi
+echo "-============================================ philosophe_tas.csv"
+if [ -f "$RESULTS_DIR/philosophes_tas.csv" ]; then
+    cat "$RESULTS_DIR/philosophes_tas.csv"
+fi
+echo "-============================================ philosophe_tatas.csv"
+if [ -f "$RESULTS_DIR/philosophes_tatas.csv" ]; then
+    cat "$RESULTS_DIR/philosophes_tatas.csv"
+fi
+
+echo "-============================================ producer_consumer.csv"
+if [ -f "$RESULTS_DIR/producer_consumer.csv" ]; then
+    cat "$RESULTS_DIR/producer_consumer.csv"
+fi
+echo "-============================================ producer_consumer_tas.csv"
+if [ -f "$RESULTS_DIR/producer_consumer_tas.csv" ]; then
+    cat "$RESULTS_DIR/producer_consumer_tas.csv"
+fi
+echo "-============================================ producer_consumer_tatas.csv"
+if [ -f "$RESULTS_DIR/producer_consumer_tatas.csv" ]; then
+    cat "$RESULTS_DIR/producer_consumer_tatas.csv"
+fi
+
+echo "-============================================ reader_writer.csv"
+if [ -f "$RESULTS_DIR/reader_writer.csv" ]; then
+    cat "$RESULTS_DIR/reader_writer.csv"
+fi
+echo "-============================================ reader_writer_tas.csv"
+if [ -f "$RESULTS_DIR/reader_writer_tas.csv" ]; then
+    cat "$RESULTS_DIR/reader_writer_tas.csv"
+fi
+echo "-============================================ reader_writer_tatas.csv"
+if [ -f "$RESULTS_DIR/reader_writer_tatas.csv" ]; then
+    cat "$RESULTS_DIR/reader_writer_tatas.csv"
+fi
